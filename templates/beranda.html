@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Beranda · Buku Tamu PeTIK{% endblock %}
+{% block page_name %}Beranda{% endblock %}
+
+{% block content %}
+<div class="page-head reveal">
+  <div class="eyebrow">Pos Keamanan PeTIK Jombang</div>
+  <h1 class="page-title" id="salam">Selamat Datang</h1>
+  <p class="page-sub">Ringkasan kunjungan hari ini dan akses cepat untuk petugas jaga.</p>
+</div>
+
+<!-- Ringkasan hari ini -->
+<div class="stat-grid">
+  <div class="stat accent reveal">
+    <div class="ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+    </div>
+    <div class="num" id="bHariIni">0</div>
+    <div class="lbl">Tamu Masuk Hari Ini</div>
+  </div>
+  <div class="stat reveal d1">
+    <div class="ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 11.5l2 2 3.5-3.5"/></svg>
+    </div>
+    <div class="num" id="bAktif">0</div>
+    <div class="lbl">Tamu Masih di Dalam</div>
+  </div>
+  <div class="stat reveal d2">
+    <div class="ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 4v4h4"/></svg>
+    </div>
+    <div class="num" id="bBulan">0</div>
+    <div class="lbl">Tamu Bulan Ini</div>
+  </div>
+  <div class="stat reveal d3">
+    <div class="ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 3 4-5"/></svg>
+    </div>
+    <div class="num" id="bTotal">0</div>
+    <div class="lbl">Total Kunjungan</div>
+  </div>
+</div>
+
+<!-- Akses cepat -->
+<div class="card card-pad reveal" style="margin-bottom:1.4rem;">
+  <div class="card-title">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-3 7h6l-3 7"/></svg></span>
+    Akses Cepat
+  </div>
+  <div class="quick-grid">
+    <a href="/registrasi" class="quick-card">
+      <span class="quick-ico teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+      <div class="quick-text"><strong>Daftarkan Tamu</strong><span>Catat tamu baru yang berkunjung</span></div>
+    </a>
+    <a href="/tamu-aktif" class="quick-card">
+      <span class="quick-ico amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 11.5l2 2 3.5-3.5"/></svg></span>
+      <div class="quick-text"><strong>Tamu Aktif</strong><span>Lihat & checkout tamu di dalam</span></div>
+    </a>
+    <a href="/riwayat" class="quick-card">
+      <span class="quick-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></svg></span>
+      <div class="quick-text"><strong>Riwayat & Laporan</strong><span>Cari data & ekspor Excel/PDF</span></div>
+    </a>
+    <a href="/dashboard" class="quick-card">
+      <span class="quick-ico green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/></svg></span>
+      <div class="quick-text"><strong>Dashboard</strong><span>Statistik & grafik kunjungan</span></div>
+    </a>
+  </div>
+</div>
+
+<!-- Tamu di dalam ringkas -->
+<div class="card card-pad reveal d1">
+  <div class="card-title" style="justify-content:space-between;">
+    <span style="display:flex;align-items:center;gap:10px;">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/></svg></span>
+      Tamu Masih di Dalam
+    </span>
+    <a href="/tamu-aktif" class="btn btn-ghost btn-sm">Lihat semua →</a>
+  </div>
+  <div id="berandaAktif"><div class="loading">Memuat...</div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Salam sesuai waktu
+(function(){
+  const j = new Date().getHours();
+  let s = 'Selamat Datang';
+  if (j < 11) s = 'Selamat Pagi';
+  else if (j < 15) s = 'Selamat Siang';
+  else if (j < 19) s = 'Selamat Sore';
+  else s = 'Selamat Malam';
+  document.getElementById('salam').textContent = s + ', Petugas';
+})();
+
+function animateNum(el, target) {
+  let n = 0; const step = Math.max(1, Math.ceil(target / 22));
+  const iv = setInterval(() => { n += step; if (n >= target) { n = target; clearInterval(iv); } el.textContent = n; }, 28);
+}
+
+async function loadBeranda() {
+  try {
+    const res = await fetch('/api/dashboard');
+    const d = await res.json();
+    animateNum(document.getElementById('bHariIni'), d.hari_ini || 0);
+    animateNum(document.getElementById('bAktif'), d.aktif || 0);
+    animateNum(document.getElementById('bBulan'), d.bulan_ini || 0);
+    animateNum(document.getElementById('bTotal'), d.total || 0);
+  } catch(e){}
+
+  // tamu aktif ringkas (maks 5)
+  try {
+    const res = await fetch('/api/tamu-aktif');
+    const data = await res.json();
+    const box = document.getElementById('berandaAktif');
+    if (!data.length) {
+      box.innerHTML = '<div class="empty"><span class="big">✓</span>Tidak ada tamu di dalam saat ini.</div>';
+      return;
+    }
+    box.innerHTML = data.slice(0,5).map(v => `
+      <div class="mini-visit">
+        <div class="mini-avatar">${v.foto ? `<img src="/foto/${v.foto}">` : '👤'}</div>
+        <div class="mini-main">
+          <div class="mini-name">${v.nama_tamu}</div>
+          <div class="mini-meta">${labelJenis(v.jenis)} · ${v.tujuan} · masuk ${v.jam_masuk ? v.jam_masuk.split(' ')[1] : '-'}</div>
+        </div>
+        <div class="mini-dur">${formatDurasi(v.durasi_menit)}</div>
+      </div>`).join('');
+  } catch(e){}
+}
+
+function labelJenis(j){ return j==='mahasantri'?'🎓 Jenguk':(j==='umum'?'📦 Umum':'🏛️ Staf'); }
+function formatDurasi(m){ if(m<60) return m+' mnt'; const h=Math.floor(m/60); return h+'j '+(m%60)+'m'; }
+
+loadBeranda();
+setInterval(loadBeranda, 60000);
+</script>
+{% endblock %}

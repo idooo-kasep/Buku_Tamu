@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Kelola Staf · Buku Tamu PeTIK{% endblock %}
+{% block page_name %}Pengaturan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Pengaturan</div>
+  <h1 class="page-title">Daftar Staf</h1>
+  <p class="page-sub">Nama-nama di sini muncul pada pilihan "Bertemu Dengan" saat registrasi tamu.</p>
+</div>
+
+<div class="reg-grid">
+  <!-- Tambah staf -->
+  <div class="card card-pad reveal">
+    <div class="card-title"><span class="ico">➕</span> Tambah Staf</div>
+    <div class="field">
+      <label for="nNama">Nama</label>
+      <input class="input" id="nNama" type="text" placeholder="Nama staf">
+    </div>
+    <div class="field">
+      <label for="nJabatan">Jabatan <span class="hint">(opsional)</span></label>
+      <input class="input" id="nJabatan" type="text" placeholder="Mis. Admin, Kurikulum">
+    </div>
+    <button class="btn btn-primary btn-block" id="btnTambah" type="button">Simpan Staf</button>
+  </div>
+
+  <!-- Daftar staf -->
+  <div class="card reveal d1">
+    <div class="card-pad" style="padding-bottom:0;">
+      <div class="card-title"><span class="ico">👥</span> Staf Terdaftar</div>
+    </div>
+    <div id="stafList"><div class="loading">Memuat...</div></div>
+  </div>
+</div>
+
+<!-- BACKUP DATABASE -->
+<div class="card card-pad reveal" style="margin-top:1.5rem;">
+  <div class="card-title"><span class="ico">💾</span> Backup Database</div>
+  <p class="page-sub" style="margin-bottom:1rem;">
+    Simpan cadangan seluruh data tamu. File backup tersimpan di folder <code>backups/</code>.
+    Untuk backup otomatis tiap hari, lihat PANDUAN.md (Windows Task Scheduler).
+  </p>
+  <button class="btn btn-amber" id="btnBackup" type="button">💾 Buat Backup Sekarang</button>
+  <div id="backupList" style="margin-top:1.2rem;"></div>
+</div>
+
+<!-- MODAL EDIT -->
+<div class="modal-bg" id="editBg">
+  <div class="modal">
+    <div class="modal-head"><h3>Edit Staf</h3><button class="btn btn-ghost btn-sm" id="editClose" type="button">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="eId">
+      <div class="field"><label>Nama</label><input class="input" id="eNama" type="text"></div>
+      <div class="field"><label>Jabatan</label><input class="input" id="eJabatan" type="text"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="editCancel" type="button">Batal</button>
+      <button class="btn btn-primary" id="editSave" type="button">Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const stafList = document.getElementById('stafList');
+
+async function loadStaf() {
+  const res = await fetch('/api/staf');
+  const data = await res.json();
+  if (!data.length) { stafList.innerHTML = '<div class="empty">Belum ada staf.</div>'; return; }
+  stafList.innerHTML = data.map(s => `
+    <div class="staf-row ${s.aktif ? '' : 'off'}">
+      <div>
+        <div class="sn">${s.nama} ${s.aktif ? '' : '<span class="chip chip-selesai">nonaktif</span>'}</div>
+        <div class="sj">${s.jabatan || '—'}</div>
+      </div>
+      <div style="display:flex;gap:7px;">
+        <button class="btn btn-ghost btn-sm" onclick="editStaf(${s.id}, '${escapeQ(s.nama)}', '${escapeQ(s.jabatan||'')}')">Edit</button>
+        ${s.aktif ? `<button class="btn btn-red btn-sm" onclick="hapusStaf(${s.id})">Nonaktifkan</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function escapeQ(s) { return (s||'').replace(/'/g, "\\'"); }
+
+document.getElementById('btnTambah').addEventListener('click', async () => {
+  const nama = document.getElementById('nNama').value.trim();
+  const jabatan = document.getElementById('nJabatan').value.trim();
+  if (!nama) { toast('Nama wajib diisi.', 'err'); return; }
+  const res = await fetch('/api/staf', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ nama, jabatan })
+  });
+  const out = await res.json();
+  if (out.ok) {
+    toast('✅ Staf ditambahkan.', 'ok');
+    document.getElementById('nNama').value = '';
+    document.getElementById('nJabatan').value = '';
+    loadStaf();
+  } else toast(out.pesan || 'Gagal.', 'err');
+});
+
+function editStaf(id, nama, jabatan) {
+  document.getElementById('eId').value = id;
+  document.getElementById('eNama').value = nama;
+  document.getElementById('eJabatan').value = jabatan;
+  document.getElementById('editBg').classList.add('show');
+}
+
+document.getElementById('editSave').addEventListener('click', async () => {
+  const id = document.getElementById('eId').value;
+  const nama = document.getElementById('eNama').value.trim();
+  const jabatan = document.getElementById('eJabatan').value.trim();
+  if (!nama) { toast('Nama wajib diisi.', 'err'); return; }
+  const res = await fetch('/api/staf/' + id, {
+    method: 'PUT', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ nama, jabatan, aktif: true })
+  });
+  const out = await res.json();
+  if (out.ok) { toast('✅ Perubahan disimpan.', 'ok'); document.getElementById('editBg').classList.remove('show'); loadStaf(); }
+});
+
+async function hapusStaf(id) {
+  if (!confirm('Nonaktifkan staf ini? Riwayat kunjungan lama tetap aman.')) return;
+  const res = await fetch('/api/staf/' + id, { method: 'DELETE' });
+  const out = await res.json();
+  if (out.ok) { toast('Staf dinonaktifkan.', 'ok'); loadStaf(); }
+}
+
+document.getElementById('editClose').addEventListener('click', () => document.getElementById('editBg').classList.remove('show'));
+document.getElementById('editCancel').addEventListener('click', () => document.getElementById('editBg').classList.remove('show'));
+
+loadStaf();
+
+// ===== BACKUP DATABASE =====
+const btnBackup = document.getElementById('btnBackup');
+const backupList = document.getElementById('backupList');
+
+async function loadBackupList() {
+  try {
+    const res = await fetch('/api/backup/list');
+    const data = await res.json();
+    if (!data.length) {
+      backupList.innerHTML = '<div class="page-sub" style="font-size:0.8rem;">Belum ada file backup.</div>';
+      return;
+    }
+    backupList.innerHTML = `
+      <div style="font-size:0.78rem;font-weight:700;color:var(--steel);margin-bottom:8px;">Backup terakhir:</div>
+      ${data.map(b => `
+        <div class="staf-row" style="grid-template-columns:1fr auto;">
+          <div>
+            <div class="sn" style="font-family:var(--mono);font-size:0.82rem;">${b.nama}</div>
+            <div class="sj">${b.waktu} · ${b.ukuran_kb} KB</div>
+          </div>
+        </div>`).join('')}`;
+  } catch (e) {
+    backupList.innerHTML = '';
+  }
+}
+
+btnBackup.addEventListener('click', async () => {
+  btnBackup.disabled = true;
+  btnBackup.textContent = '⏳ Membuat backup...';
+  try {
+    const res = await fetch('/api/backup', { method: 'POST' });
+    const out = await res.json();
+    if (out.ok) {
+      toast('✅ ' + out.pesan, 'ok');
+      loadBackupList();
+    } else {
+      toast(out.pesan || 'Backup gagal.', 'err');
+    }
+  } catch (e) {
+    toast('Kesalahan koneksi.', 'err');
+  }
+  btnBackup.disabled = false;
+  btnBackup.textContent = '💾 Buat Backup Sekarang';
+});
+
+loadBackupList();
+</script>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Tamu Aktif · Buku Tamu PeTIK{% endblock %}
+{% block page_name %}Tamu Aktif{% endblock %}
+
+{% block content %}
+<div class="page-head reveal">
+  <div class="eyebrow">Pemantauan</div>
+  <h1 class="page-title">Tamu Masih di Dalam</h1>
+  <p class="page-sub">Daftar tamu yang belum checkout, beserta lama kunjungan. Klik checkout saat tamu pulang.</p>
+</div>
+
+<div class="toolbar reveal">
+  <input class="input grow" id="fCari" type="text" placeholder="🔎 Cari nama tamu atau No. KTP...">
+  <div class="aktif-count" id="aktifCount">0 tamu</div>
+</div>
+
+<div class="active-list" id="activeList">
+  <div class="loading">Memuat data...</div>
+</div>
+
+<!-- MODAL KONFIRMASI CHECKOUT -->
+<div class="modal-bg" id="confirmBg">
+  <div class="modal modal-confirm">
+    <div class="modal-body" style="text-align:center;">
+      <div class="confirm-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11.5l2 2 3.5-3.5"/><circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/></svg>
+      </div>
+      <h3 style="font-size:1.15rem;font-weight:800;margin-bottom:6px;">Checkout Tamu?</h3>
+      <p style="color:var(--steel);font-size:0.9rem;" id="confirmText">—</p>
+    </div>
+    <div class="modal-foot" style="justify-content:center;">
+      <button class="btn btn-ghost" id="confirmCancel" type="button">Batal</button>
+      <button class="btn btn-green" id="confirmOk" type="button">Ya, Checkout</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const activeList = document.getElementById('activeList');
+const fCari = document.getElementById('fCari');
+const aktifCount = document.getElementById('aktifCount');
+let dataCache = [];
+let pendingCheckout = null;
+
+async function loadAktif() {
+  activeList.innerHTML = Array.from({length:3}).map(()=>'<div class="skeleton skel-card"></div>').join('');
+  try {
+    const res = await fetch('/api/tamu-aktif');
+    dataCache = await res.json();
+  } catch(e){ dataCache = []; }
+  render();
+}
+
+function render() {
+  const q = fCari.value.trim().toLowerCase();
+  const list = q ? dataCache.filter(v =>
+    (v.nama_tamu||'').toLowerCase().includes(q) || (v.no_ktp||'').includes(q)) : dataCache;
+
+  aktifCount.textContent = dataCache.length + ' tamu di dalam';
+
+  if (!list.length) {
+    activeList.innerHTML = dataCache.length
+      ? '<div class="empty"><span class="big">🔍</span>Tidak ada yang cocok dengan pencarian.</div>'
+      : '<div class="empty"><span class="big">✓</span>Tidak ada tamu di dalam saat ini.</div>';
+    return;
+  }
+
+  activeList.innerHTML = list.map((v,i) => `
+    <div class="active-card pop-in" style="animation-delay:${Math.min(i*0.05,0.4)}s">
+      <div class="active-avatar">${v.foto ? `<img src="/foto/${v.foto}">` : '👤'}</div>
+      <div class="active-main">
+        <div class="active-name">${v.nama_tamu}</div>
+        <div class="active-ktp">${v.no_ktp}</div>
+        <div class="active-meta">
+          <span class="chip ${chipClass(v.jenis)}">${labelJenis(v.jenis)}</span>
+          <span><b>Tujuan:</b> ${v.tujuan}</span>
+          <span><b>Masuk:</b> ${v.jam_masuk ? v.jam_masuk.split(' ')[1] : '-'}</span>
+        </div>
+      </div>
+      <div class="active-side">
+        <div class="dur-badge ${durClass(v.durasi_menit)}">${formatDurasi(v.durasi_menit)}</div>
+        <button class="btn btn-green btn-sm" onclick="askCheckout(${v.id}, '${escapeQ(v.nama_tamu)}')">
+          Checkout
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function escapeQ(s){ return (s||'').replace(/'/g,"\\'"); }
+function labelJenis(j){ return j==='mahasantri'?'🎓 Jenguk Mahasantri':(j==='umum'?'📦 Tamu Umum':'🏛️ Urusan Staf'); }
+function chipClass(j){ return j==='mahasantri'?'chip-mahasantri':(j==='umum'?'chip-umum':'chip-lembaga'); }
+function formatDurasi(m){ if(m<60) return m+' menit'; const h=Math.floor(m/60); return h+' jam '+(m%60)+' mnt'; }
+function durClass(m){ return m>=180?'dur-long':(m>=90?'dur-mid':'dur-ok'); }
+
+// Konfirmasi checkout
+function askCheckout(id, nama) {
+  pendingCheckout = id;
+  document.getElementById('confirmText').textContent = `Tamu "${nama}" akan dicatat keluar sekarang.`;
+  document.getElementById('confirmBg').classList.add('show');
+}
+document.getElementById('confirmCancel').addEventListener('click', () => {
+  document.getElementById('confirmBg').classList.remove('show'); pendingCheckout = null;
+});
+document.getElementById('confirmBg').addEventListener('click', (e) => {
+  if (e.target.id === 'confirmBg') { e.target.classList.remove('show'); pendingCheckout = null; }
+});
+document.getElementById('confirmOk').addEventListener('click', async () => {
+  if (!pendingCheckout) return;
+  const btn = document.getElementById('confirmOk');
+  btn.disabled = true; btn.textContent = 'Memproses...';
+  try {
+    const res = await fetch('/api/checkout/' + pendingCheckout, { method: 'POST' });
+    const out = await res.json();
+    if (out.ok) { toast('✅ ' + out.pesan, 'ok'); loadAktif(); if(window.refreshStatusTamu) refreshStatusTamu(); }
+    else toast(out.pesan, 'err');
+  } catch(e){ toast('Kesalahan koneksi.', 'err'); }
+  document.getElementById('confirmBg').classList.remove('show');
+  pendingCheckout = null;
+  btn.disabled = false; btn.textContent = 'Ya, Checkout';
+});
+
+fCari.addEventListener('input', render);
+
+loadAktif();
+setInterval(loadAktif, 60000); // auto-refresh tiap menit (durasi ter-update)
+</script>
+{% endblock %}

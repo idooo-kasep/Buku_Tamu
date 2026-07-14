@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Buku Tamu PeTIK{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-logo-ring">
+        <img src="{{ url_for('static', filename='logo-mark.png') }}" class="brand-logo-img" alt="PeTIK Jombang">
+      </span>
+      <div class="brand-text">
+        <strong>Buku Tamu</strong>
+        <span>PeTIK Jombang</span>
+      </div>
+    </div>
+
+    <nav class="side-nav">
+      <a href="{{ url_for('beranda') }}" class="side-link {{ 'active' if active=='beranda' }}" data-tip="Beranda">
+        <span class="side-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
+        </span><span class="side-label">Beranda</span>
+      </a>
+      <a href="{{ url_for('index') }}" class="side-link {{ 'active' if active=='reg' }}" data-tip="Registrasi">
+        <span class="side-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2V4a1 1 0 0 1 1-1Z"/><path d="M9 5h6"/><path d="M9 11h6M9 15h4"/></svg>
+        </span><span class="side-label">Registrasi</span>
+      </a>
+      <a href="{{ url_for('halaman_tamu_aktif') }}" class="side-link {{ 'active' if active=='aktif' }}" data-tip="Tamu Aktif">
+        <span class="side-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 11.5l2 2 3.5-3.5"/></svg>
+        </span><span class="side-label">Tamu Aktif</span>
+        <span class="side-badge" id="badgeAktif" hidden></span>
+      </a>
+      <a href="{{ url_for('riwayat') }}" class="side-link {{ 'active' if active=='riwayat' }}" data-tip="Riwayat">
+        <span class="side-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></svg>
+        </span><span class="side-label">Riwayat</span>
+      </a>
+      <a href="{{ url_for('dashboard') }}" class="side-link {{ 'active' if active=='dashboard' }}" data-tip="Dashboard">
+        <span class="side-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/></svg>
+        </span><span class="side-label">Dashboard</span>
+      </a>
+      <a href="{{ url_for('halaman_staf') }}" class="side-link {{ 'active' if active=='staf' }}" data-tip="Pengaturan">
+        <span class="side-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </span><span class="side-label">Pengaturan</span>
+      </a>
+    </nav>
+
+    <div class="side-foot">
+      <a href="{{ url_for('index') }}" class="side-cta" data-tip="Tamu Baru">
+        <span class="side-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="side-label">Tamu Baru</span>
+      </a>
+      <button class="side-collapse" id="collapseBtn" type="button" aria-label="Ciutkan menu" data-tip="Lebarkan">
+        <span class="side-ico chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></span><span class="side-label">Ciutkan menu</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- backdrop untuk mobile -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- ===== MAIN ===== -->
+  <div class="app-main">
+    <!-- topbar mini -->
+    <header class="topmini">
+      <button class="hamburger" id="hamburger" type="button" aria-label="Menu">☰</button>
+      <div class="topmini-page" id="topminiPage">{% block page_name %}{% endblock %}</div>
+      <div class="topmini-right">
+        <div class="status-pill" id="statusPill" hidden>
+          <span class="status-dot"></span>
+          <span id="statusText">0 tamu di dalam</span>
+        </div>
+        <div class="topmini-clock">
+          <span class="clock-time" id="clock">--:--:--</span>
+          <span class="clock-date" id="clockDate">—</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== Jam + tanggal realtime =====
+  const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  function tickClock() {
+    const n = new Date();
+    const p = x => String(x).padStart(2, '0');
+    const t = document.getElementById('clock');
+    const d = document.getElementById('clockDate');
+    if (t) t.textContent = `${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}`;
+    if (d) d.textContent = `${HARI[n.getDay()]}, ${n.getDate()} ${BLN[n.getMonth()]} ${n.getFullYear()}`;
+  }
+  tickClock(); setInterval(tickClock, 1000);
+
+  // ===== Toast global =====
+  function toast(msg, type = '') {
+    const t = document.getElementById('toast');
+    if (type === 'ok') t.innerHTML = '<span class="check-ico">✓</span> ' + msg;
+    else t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => { t.className = 'toast ' + type; }, 2800);
+  }
+
+  // ===== Sidebar: collapse (desktop) =====
+  const appShell = document.getElementById('appShell');
+  const collapseBtn = document.getElementById('collapseBtn');
+  // pulihkan preferensi
+  if (localStorage.getItem('sidebarCollapsed') === '1') appShell.classList.add('collapsed');
+  if (collapseBtn) collapseBtn.addEventListener('click', () => {
+    appShell.classList.toggle('collapsed');
+    localStorage.setItem('sidebarCollapsed', appShell.classList.contains('collapsed') ? '1' : '0');
+  });
+
+  // ===== Sidebar: buka/tutup (mobile) =====
+  const hamburger = document.getElementById('hamburger');
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  function openSidebar() { appShell.classList.add('side-open'); }
+  function closeSidebar() { appShell.classList.remove('side-open'); }
+  if (hamburger) hamburger.addEventListener('click', openSidebar);
+  if (backdrop) backdrop.addEventListener('click', closeSidebar);
+  sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', closeSidebar));
+
+  // ===== Badge "tamu di dalam" =====
+  async function refreshStatusTamu() {
+    try {
+      const res = await fetch('/api/kunjungan?status=aktif');
+      const data = await res.json();
+      const n = Array.isArray(data) ? data.length : 0;
+      const badge = document.getElementById('badgeAktif');
+      const pill = document.getElementById('statusPill');
+      const txt = document.getElementById('statusText');
+      if (badge) { badge.hidden = n === 0; badge.textContent = n; }
+      if (pill && txt) { pill.hidden = n === 0; txt.textContent = n + ' tamu di dalam'; }
+    } catch (e) {}
+  }
+  refreshStatusTamu();
+  setInterval(refreshStatusTamu, 30000);
+  window.refreshStatusTamu = refreshStatusTamu;
+
+  // ===== Animasi reveal =====
+  const _io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in-view'); _io.unobserve(e.target); }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+  function observeReveals(root = document) {
+    root.querySelectorAll('.reveal:not(.in-view)').forEach(el => _io.observe(el));
+  }
+  observeReveals();
+  window.observeReveals = observeReveals;
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

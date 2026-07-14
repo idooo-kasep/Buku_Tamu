@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Kunjungan · Buku Tamu PeTIK{% endblock %}
+{% block page_name %}Riwayat Kunjungan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Catatan</div>
+  <h1 class="page-title">Riwayat Kunjungan</h1>
+  <p class="page-sub">Cari tamu, lihat detail lengkap, dan lakukan checkout.</p>
+</div>
+
+<div class="toolbar">
+  <input class="input grow" id="fCari" type="text" placeholder="🔎 Cari nama tamu, No. KTP, staf, mahasantri, atau instansi...">
+  <select class="select" id="fJenis">
+    <option value="">Semua jenis</option>
+    <option value="staf">🏛️ Urusan Staf</option>
+    <option value="mahasantri">🎓 Jenguk Mahasantri</option>
+    <option value="umum">🏢 Tamu Umum</option>
+  </select>
+  <select class="select" id="fStatus">
+    <option value="">Semua status</option>
+    <option value="aktif">Masih di dalam</option>
+    <option value="selesai">Sudah checkout</option>
+  </select>
+  <button class="btn btn-ghost btn-sm" id="btnReset" type="button">Reset</button>
+</div>
+
+<div class="toolbar daterange">
+  <span class="daterange-label">📅 Periode:</span>
+  <input class="input" id="fDari" type="date" title="Dari tanggal">
+  <span class="daterange-sep">s/d</span>
+  <input class="input" id="fSampai" type="date" title="Sampai tanggal">
+  <div class="quick-range">
+    <button class="btn btn-ghost btn-sm" type="button" onclick="setRange('hari')">Hari ini</button>
+    <button class="btn btn-ghost btn-sm" type="button" onclick="setRange('minggu')">7 hari</button>
+    <button class="btn btn-ghost btn-sm" type="button" onclick="setRange('bulan')">Bulan ini</button>
+  </div>
+</div>
+
+<div class="export-bar">
+  <span class="export-label">Ekspor laporan (mengikuti filter di atas):</span>
+  <a class="btn btn-green btn-sm" id="btnXlsx" href="#" target="_blank">📊 Excel</a>
+  <a class="btn btn-red btn-sm" id="btnPdf" href="#" target="_blank">📄 PDF</a>
+</div>
+
+<div class="visit-list" id="visitList">
+  <div class="loading">Memuat data...</div>
+</div>
+
+<!-- MODAL DETAIL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Detail Kunjungan</h3>
+      <button class="btn btn-ghost btn-sm" id="modalClose" type="button">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const visitList = document.getElementById('visitList');
+const fCari = document.getElementById('fCari');
+const fJenis = document.getElementById('fJenis');
+const fStatus = document.getElementById('fStatus');
+const fDari = document.getElementById('fDari');
+const fSampai = document.getElementById('fSampai');
+
+let dataCache = [];
+
+async function loadVisits() {
+  const params = new URLSearchParams();
+  if (fCari.value.trim()) params.set('q', fCari.value.trim());
+  if (fJenis.value) params.set('jenis', fJenis.value);
+  if (fStatus.value) params.set('status', fStatus.value);
+  if (fDari.value) params.set('dari', fDari.value);
+  if (fSampai.value) params.set('sampai', fSampai.value);
+
+  // perbarui link ekspor agar ikut filter
+  const qs = params.toString();
+  document.getElementById('btnXlsx').href = '/export/excel' + (qs ? '?' + qs : '');
+  document.getElementById('btnPdf').href = '/export/pdf' + (qs ? '?' + qs : '');
+
+  // skeleton loading
+  visitList.innerHTML = Array.from({length: 4}).map(() =>
+    '<div class="skeleton skel-card"></div>').join('');
+  const res = await fetch('/api/kunjungan?' + qs);
+  dataCache = await res.json();
+  render();
+}
+
+// Tombol cepat rentang tanggal
+function setRange(jenis) {
+  const p = x => String(x).padStart(2, '0');
+  const now = new Date();
+  const iso = d => `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+  if (jenis === 'hari') {
+    fDari.value = iso(now); fSampai.value = iso(now);
+  } else if (jenis === 'minggu') {
+    const d = new Date(now); d.setDate(d.getDate() - 6);
+    fDari.value = iso(d); fSampai.value = iso(now);
+  } else if (jenis === 'bulan') {
+    fDari.value = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+    fSampai.value = iso(now);
+  }
+  loadVisits();
+}
+
+function render() {
+  if (!dataCache.length) {
+    visitList.innerHTML = '<div class="empty"><span class="big">📭</span>Belum ada data kunjungan yang cocok.</div>';
+    return;
+  }
+  visitList.innerHTML = dataCache.map((v, i) => {
+    const fotoHtml = v.foto
+      ? `<img class="visit-foto" src="/foto/${v.foto}" alt="Foto ${v.nama_tamu}">`
+      : `<div class="visit-foto placeholder">👤</div>`;
+    const jenisChips = {
+      staf: '<span class="chip chip-staf">🏛️ Urusan Staf</span>',
+      mahasantri: '<span class="chip chip-maha">🎓 Jenguk Mahasantri</span>',
+      umum: '<span class="chip chip-umum">🏢 Tamu Umum</span>'
+    };
+    const jenisChip = jenisChips[v.jenis] || jenisChips.staf;
+    const statusChip = v.jam_checkout
+      ? '<span class="chip chip-selesai">Selesai</span>'
+      : '<span class="chip chip-aktif">● Di dalam</span>';
+    const aksiCheckout = v.jam_checkout
+      ? `<span class="page-sub" style="font-size:0.76rem;">Keluar: ${v.jam_checkout.split(' ')[1]}</span>`
+      : `<button class="btn btn-green btn-sm" onclick="doCheckout(${v.id})">Checkout</button>`;
+    return `
+      <div class="visit pop-in" style="animation-delay:${Math.min(i*0.05, 0.4)}s">
+        ${fotoHtml}
+        <div class="visit-main">
+          <div class="vt-name">${v.nama_tamu}</div>
+          <div class="vt-ktp">${v.no_ktp}</div>
+          <div class="visit-meta">
+            <span><b>Masuk:</b> ${v.jam_masuk || '-'}</span>
+            <span><b>Tujuan:</b> ${v.tujuan || '-'}</span>
+            ${jenisChip}
+          </div>
+        </div>
+        <div class="visit-side">
+          ${statusChip}
+          ${aksiCheckout}
+          <button class="btn btn-ghost btn-sm" onclick="showDetail(${v.id})">Detail</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function doCheckout(id) {
+  const v = dataCache.find(x => x.id === id);
+  const nama = v ? v.nama_tamu : 'tamu ini';
+  if (!confirm(`Checkout "${nama}" sekarang?`)) return;
+  const res = await fetch('/api/checkout/' + id, { method: 'POST' });
+  const out = await res.json();
+  if (out.ok) { toast('✅ ' + out.pesan, 'ok'); loadVisits(); if(window.refreshStatusTamu) refreshStatusTamu(); }
+  else toast(out.pesan, 'err');
+}
+
+function showDetail(id) {
+  const v = dataCache.find(x => x.id === id);
+  if (!v) return;
+  const fotoHtml = v.foto
+    ? `<img class="modal-detail-foto" src="/foto/${v.foto}">`
+    : `<div class="modal-detail-foto" style="display:grid;place-items:center;font-size:3rem;color:#8FA6BE;">👤</div>`;
+  document.getElementById('modalBody').innerHTML = `
+    ${fotoHtml}
+    <div class="dl-row"><span class="k">Nama Tamu</span><span class="v">${v.nama_tamu}</span></div>
+    <div class="dl-row"><span class="k">No. KTP</span><span class="v" style="font-family:var(--mono)">${v.no_ktp}</span></div>
+    <div class="dl-row"><span class="k">Jenis Kunjungan</span><span class="v">${v.jenis_label || '-'}</span></div>
+    <div class="dl-row"><span class="k">Tujuan / Ditemui</span><span class="v">${v.tujuan || '-'}</span></div>
+    <div class="dl-row"><span class="k">Keperluan</span><span class="v">${v.keperluan || '-'}</span></div>
+    <div class="dl-row"><span class="k">Jam Masuk</span><span class="v">${v.jam_masuk || '-'}</span></div>
+    <div class="dl-row"><span class="k">Jam Checkout</span><span class="v">${v.jam_checkout || '— belum —'}</span></div>
+    <div class="dl-row"><span class="k">Keterangan</span><span class="v">${v.keterangan || '-'}</span></div>
+  `;
+  document.getElementById('modalBg').classList.add('show');
+}
+
+document.getElementById('modalClose').addEventListener('click', () => {
+  document.getElementById('modalBg').classList.remove('show');
+});
+document.getElementById('modalBg').addEventListener('click', (e) => {
+  if (e.target.id === 'modalBg') e.target.classList.remove('show');
+});
+
+// Filter events
+let t;
+fCari.addEventListener('input', () => { clearTimeout(t); t = setTimeout(loadVisits, 300); });
+fJenis.addEventListener('change', loadVisits);
+fStatus.addEventListener('change', loadVisits);
+fDari.addEventListener('change', loadVisits);
+fSampai.addEventListener('change', loadVisits);
+document.getElementById('btnReset').addEventListener('click', () => {
+  fCari.value = ''; fJenis.value = ''; fStatus.value = ''; fDari.value = ''; fSampai.value = ''; loadVisits();
+});
+
+loadVisits();
+</script>
+{% endblock %}

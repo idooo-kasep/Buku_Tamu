@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Buku Tamu PeTIK{% endblock %}
+{% block page_name %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Ringkasan</div>
+  <h1 class="page-title">Dashboard Kunjungan</h1>
+  <p class="page-sub">Pantau jumlah tamu harian, bulanan, klasifikasi, dan tujuan kunjungan.</p>
+</div>
+
+<div class="stat-grid">
+  <div class="stat accent reveal">
+    <div class="ico">📅</div>
+    <div class="num" id="sHariIni">0</div>
+    <div class="lbl">Tamu Hari Ini</div>
+  </div>
+  <div class="stat reveal d1">
+    <div class="ico">🟢</div>
+    <div class="num" id="sAktif">0</div>
+    <div class="lbl">Masih di Dalam</div>
+  </div>
+  <div class="stat reveal d2">
+    <div class="ico">🗓️</div>
+    <div class="num" id="sBulan">0</div>
+    <div class="lbl">Tamu Bulan Ini</div>
+  </div>
+  <div class="stat reveal d3">
+    <div class="ico">📊</div>
+    <div class="num" id="sTotal">0</div>
+    <div class="lbl">Total Kunjungan</div>
+  </div>
+</div>
+
+<div class="chart-grid" style="margin-bottom:14px;">
+  <div class="card card-pad reveal">
+    <div class="card-title"><span class="ico">📈</span> Kunjungan 7 Hari Terakhir</div>
+    <div class="bars" id="barsHarian"></div>
+  </div>
+  <div class="card card-pad reveal d1">
+    <div class="card-title"><span class="ico">🥧</span> Per Jenis Kunjungan</div>
+    <div class="donut-wrap" id="donutJenis"></div>
+  </div>
+</div>
+
+<div class="chart-grid">
+  <div class="card card-pad reveal">
+    <div class="card-title"><span class="ico">👥</span> Tamu Terbanyak Menemui</div>
+    <div class="hbar-list" id="hbarStaf"></div>
+  </div>
+  <div class="card card-pad reveal d1">
+    <div class="card-title"><span class="ico">🗓️</span> Tren 6 Bulan</div>
+    <div class="bars" id="barsBulanan"></div>
+  </div>
+</div>
+
+<div class="chart-grid" style="margin-top:14px; grid-template-columns: 2fr 1fr;">
+  <div class="card card-pad reveal">
+    <div class="card-title"><span class="ico">⏰</span> Jam Tersibuk (06.00–20.00)</div>
+    <div class="bars" id="barsJam" style="height:170px;"></div>
+  </div>
+  <div class="card card-pad reveal d1">
+    <div class="card-title"><span class="ico">⏱️</span> Rata-rata Durasi Kunjungan</div>
+    <div class="duration-box" id="durasiBox">
+      <div class="duration-num" id="durasiNum">–</div>
+      <div class="duration-lbl">per kunjungan (yang sudah checkout)</div>
+    </div>
+  </div>
+</div>
+
+<div class="chart-grid" style="margin-top:14px;">
+  <div class="card card-pad reveal" style="grid-column: 1 / -1;">
+    <div class="card-title"><span class="ico">📅</span> Hari Tersibuk dalam Seminggu</div>
+    <div class="hbar-list" id="hbarHari"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const NAMA_BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const HARI = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+
+function animate(el, target) {
+  let n = 0;
+  const step = Math.max(1, Math.ceil(target / 25));
+  const iv = setInterval(() => {
+    n += step;
+    if (n >= target) { n = target; clearInterval(iv); }
+    el.textContent = n;
+  }, 25);
+}
+
+async function loadDashboard() {
+  const res = await fetch('/api/dashboard');
+  const d = await res.json();
+
+  animate(document.getElementById('sHariIni'), d.hari_ini);
+  animate(document.getElementById('sAktif'), d.aktif);
+  animate(document.getElementById('sBulan'), d.bulan_ini);
+  animate(document.getElementById('sTotal'), d.total);
+
+  // Bar harian
+  renderBars('barsHarian', d.tren_harian, r => {
+    const dt = new Date(r.tgl + 'T00:00');
+    return HARI[dt.getDay()] + ' ' + dt.getDate();
+  });
+
+  // Bar bulanan
+  renderBars('barsBulanan', d.tren_bulanan, r => {
+    const [y, m] = r.bln.split('-');
+    return NAMA_BULAN[parseInt(m) - 1];
+  });
+
+  // Donut per jenis kunjungan
+  renderDonutJenis(d.per_jenis || []);
+
+  // Hbar staf
+  renderHbar('hbarStaf', d.per_staf, 'nama');
+
+  // Jam tersibuk
+  renderBars('barsJam', d.jam_sibuk || [], r => String(r.jam).padStart(2,'0'));
+
+  // Hari tersibuk
+  renderHbar('hbarHari', d.hari_sibuk || [], 'hari');
+
+  // Rata-rata durasi kunjungan
+  renderDurasi(d.rata_durasi || 0);
+}
+
+function renderBars(id, rows, labelFn) {
+  const el = document.getElementById(id);
+  if (!rows.length) { el.innerHTML = '<div class="empty" style="width:100%">Belum ada data.</div>'; return; }
+  const max = Math.max(...rows.map(r => r.n), 1);
+  el.innerHTML = rows.map(r => `
+    <div class="bar-col">
+      <div class="bar" style="height:0" data-h="${(r.n / max * 100).toFixed(0)}">
+        <span class="bval">${r.n}</span>
+      </div>
+      <div class="bar-label">${labelFn(r)}</div>
+    </div>`).join('');
+  // animasikan tinggi
+  setTimeout(() => {
+    el.querySelectorAll('.bar').forEach(b => { b.style.height = b.dataset.h + '%'; });
+  }, 50);
+}
+
+function renderDonutJenis(rows) {
+  const el = document.getElementById('donutJenis');
+  const total = rows.reduce((a, r) => a + r.n, 0);
+  if (!total) { el.innerHTML = '<div class="empty">Belum ada data.</div>'; return; }
+  const colors = { staf: '#093A7A', mahasantri: '#1F9D6B', umum: '#E0A02A' };
+  const labels = { staf: 'Urusan Staf', mahasantri: 'Jenguk Mahasantri', umum: 'Tamu Umum' };
+  // urutkan agar konsisten
+  const urut = ['staf', 'mahasantri', 'umum'];
+  rows.sort((a, b) => urut.indexOf(a.jenis) - urut.indexOf(b.jenis));
+  let acc = 0;
+  const segs = rows.map(r => {
+    const pct = r.n / total * 100;
+    const seg = `${colors[r.jenis] || '#999'} ${acc}% ${acc + pct}%`;
+    acc += pct;
+    return seg;
+  }).join(', ');
+  el.innerHTML = `
+    <div style="width:140px;height:140px;border-radius:50%;background:conic-gradient(${segs});
+                display:grid;place-items:center;">
+      <div style="width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;">
+        <div style="text-align:center;"><div style="font-size:1.5rem;font-weight:800;">${total}</div>
+        <div style="font-size:0.66rem;color:#5B7595;">total</div></div>
+      </div>
+    </div>
+    <div class="donut-legend">
+      ${rows.map(r => `
+        <div class="legend-item">
+          <span class="legend-dot" style="background:${colors[r.jenis] || '#999'}"></span>
+          <span><b>${labels[r.jenis] || r.jenis}</b> — ${r.n} (${(r.n/total*100).toFixed(0)}%)</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderHbar(elId, rows, labelKey) {
+  const el = document.getElementById(elId);
+  if (!rows || !rows.length || rows.every(r => r.n === 0)) {
+    el.innerHTML = '<div class="empty">Belum ada data.</div>'; return;
+  }
+  const max = Math.max(...rows.map(r => r.n), 1);
+  el.innerHTML = rows.map(r => `
+    <div class="hbar-item">
+      <div class="hbar-top"><span>${r[labelKey]}</span><b>${r.n}</b></div>
+      <div class="hbar-track"><div class="hbar-fill" style="width:0" data-w="${(r.n/max*100).toFixed(0)}"></div></div>
+    </div>`).join('');
+  setTimeout(() => {
+    el.querySelectorAll('.hbar-fill').forEach(f => { f.style.width = f.dataset.w + '%'; });
+  }, 50);
+}
+
+function renderDurasi(menit) {
+  const el = document.getElementById('durasiNum');
+  if (!menit || menit <= 0) { el.textContent = '–'; return; }
+  const jam = Math.floor(menit / 60);
+  const sisa = menit % 60;
+  el.textContent = jam > 0 ? `${jam}j ${sisa}m` : `${sisa} menit`;
+}
+
+loadDashboard();
+</script>
+{% endblock %}

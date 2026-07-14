@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}Registrasi Tamu · Buku Tamu PeTIK{% endblock %}
+{% block page_name %}Registrasi Tamu{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Pos Security</div>
+  <h1 class="page-title">Registrasi Tamu</h1>
+  <p class="page-sub">Ambil foto, isi data, lalu daftarkan tamu yang berkunjung.</p>
+</div>
+
+<div class="reg-grid">
+
+  <!-- KOLOM KIRI: FOTO TAMU (manual via kamera HP) -->
+  <div class="card card-pad reveal">
+    <div class="card-title"><span class="ico">📷</span> Foto Tamu</div>
+    <div class="cam-stage" id="camStage">
+      <div class="cam-placeholder" id="camPlaceholder">
+        <span class="big">📸</span>
+        Tap "Ambil Foto" untuk<br>memotret tamu dengan kamera HP.
+      </div>
+      <img id="snapshot" style="display:none;" alt="Foto tamu">
+    </div>
+    <!-- input file: di HP otomatis buka kamera (capture); di desktop buka pemilih file -->
+    <input type="file" id="fileFoto" accept="image/*" capture="environment" hidden>
+    <div class="cam-actions">
+      <button class="btn btn-amber btn-sm btn-block" id="btnAmbil" type="button">📸 Ambil Foto</button>
+      <button class="btn btn-ghost btn-sm" id="btnRetake" type="button" style="display:none;">Ulangi</button>
+    </div>
+    <p class="page-sub" style="font-size:0.76rem;margin-top:10px;">
+      Di HP, tombol ini langsung membuka kamera. Foto bersifat opsional — boleh dilewati bila tamu menolak difoto.
+    </p>
+  </div>
+
+  <!-- KOLOM KANAN: FORM -->
+  <div class="card card-pad reveal d1">
+    <div class="card-title"><span class="ico">📝</span> Data Kunjungan</div>
+
+    <div class="field">
+      <label for="noKtp">No. KTP <span class="hint">— 16 digit, saran muncul otomatis</span></label>
+      <input class="input mono" id="noKtp" type="text" inputmode="numeric" maxlength="16" placeholder="3xxxxxxxxxxxxxxx" autocomplete="off">
+      <div class="ktp-counter" id="ktpCounter">0 / 16 digit</div>
+      <div class="suggest" id="ktpSuggest"></div>
+    </div>
+
+    <div class="field">
+      <label for="namaTamu">Nama Tamu</label>
+      <input class="input" id="namaTamu" type="text" placeholder="Nama lengkap tamu">
+    </div>
+
+    <div class="field">
+      <label>Jenis Kunjungan</label>
+      <div class="seg seg-3">
+        <input type="radio" name="jenis" id="jStaf" value="staf" checked>
+        <label for="jStaf">🏛️ Urusan Staf<span class="sub">Bertemu staf/lembaga</span></label>
+        <input type="radio" name="jenis" id="jMaha" value="mahasantri">
+        <label for="jMaha">🎓 Jenguk Mahasantri<span class="sub">Orang tua / wali</span></label>
+        <input type="radio" name="jenis" id="jUmum" value="umum">
+        <label for="jUmum">🏢 Tamu Umum<span class="sub">Vendor / instansi</span></label>
+      </div>
+    </div>
+
+    <!-- Panel STAF -->
+    <div class="field jenis-panel" id="panelStaf">
+      <label for="stafId">Staf yang Ditemui</label>
+      <select class="select" id="stafId">
+        <option value="">— Pilih staf —</option>
+        {% for s in staf %}
+        <option value="{{ s.id }}">{{ s.nama }}{% if s.jabatan %} ({{ s.jabatan }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Panel MAHASANTRI -->
+    <div class="jenis-panel" id="panelMaha" style="display:none;">
+      <div class="row-2">
+        <div class="field">
+          <label for="namaMaha">Nama Mahasantri yang Dikunjungi</label>
+          <input class="input" id="namaMaha" type="text" placeholder="Nama mahasantri">
+        </div>
+        <div class="field">
+          <label for="hubungan">Hubungan dengan Mahasantri</label>
+          <select class="select" id="hubungan">
+            <option value="">— Pilih —</option>
+            <option>Orang Tua</option>
+            <option>Wali</option>
+            <option>Saudara</option>
+            <option>Kerabat</option>
+            <option>Lainnya</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel UMUM -->
+    <div class="field jenis-panel" id="panelUmum" style="display:none;">
+      <label for="instansi">Nama Instansi / Vendor / Asal</label>
+      <input class="input" id="instansi" type="text" placeholder="Mis. PT XYZ, Dinas Pendidikan, kurir, dll.">
+    </div>
+
+    <div class="field">
+      <label>Jam Masuk</label>
+      <div class="jam-masuk-wrap">
+        <span class="tgl-auto" id="tglAuto">--/--/----</span>
+        <select class="select jam-select" id="jamPilih" title="Pilih jam"></select>
+        <span class="jam-sep">:</span>
+        <select class="select jam-select" id="menitPilih" title="Pilih menit"></select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="keperluan">Keperluan Berkunjung</label>
+      <input class="input" id="keperluan" type="text" placeholder="Mis. mengantar dokumen, menjenguk, pertemuan, dll.">
+    </div>
+
+    <div class="field">
+      <label for="keterangan">Keterangan <span class="hint">(opsional)</span></label>
+      <textarea class="textarea" id="keterangan" placeholder="Catatan tambahan bila ada..."></textarea>
+    </div>
+
+    <button class="btn btn-primary btn-block btn-lg" id="btnDaftar" type="button">
+      Daftarkan Tamu →
+    </button>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ============ JAM MASUK: tanggal otomatis (real-time), jam dipilih ============
+const tglAuto = document.getElementById('tglAuto');
+const jamPilih = document.getElementById('jamPilih');
+const menitPilih = document.getElementById('menitPilih');
+const NAMA_HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const NAMA_BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+// Isi pilihan jam 00..23 dan menit 00..59
+function isiPilihanJam() {
+  const p = x => String(x).padStart(2, '0');
+  for (let h = 0; h < 24; h++) jamPilih.add(new Option(p(h), p(h)));
+  for (let m = 0; m < 60; m++) menitPilih.add(new Option(p(m), p(m)));
+}
+isiPilihanJam();
+
+// Tanggal hari ini selalu real-time; jam default = jam sekarang (boleh diubah)
+function setTanggalOtomatis() {
+  const n = new Date();
+  const p = x => String(x).padStart(2, '0');
+  tglAuto.textContent = `${NAMA_HARI[n.getDay()]}, ${p(n.getDate())} ${NAMA_BLN[n.getMonth()]} ${n.getFullYear()}`;
+  tglAuto.dataset.iso = `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`;
+}
+function setJamSekarang() {
+  const n = new Date();
+  const p = x => String(x).padStart(2, '0');
+  jamPilih.value = p(n.getHours());
+  menitPilih.value = p(n.getMinutes());
+}
+setTanggalOtomatis();
+setJamSekarang();
+setInterval(setTanggalOtomatis, 30000); // tanggal ikut berganti bila lewat tengah malam
+
+// ============ FOTO MANUAL (kamera HP via input file) ============
+let fotoDataUrl = null;
+const snapshot = document.getElementById('snapshot');
+const placeholder = document.getElementById('camPlaceholder');
+const fileFoto = document.getElementById('fileFoto');
+const btnAmbil = document.getElementById('btnAmbil');
+const btnRetake = document.getElementById('btnRetake');
+
+// Tap "Ambil Foto" -> buka kamera/file picker
+btnAmbil.addEventListener('click', () => fileFoto.click());
+
+fileFoto.addEventListener('change', () => {
+  const file = fileFoto.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    // Kompres agar ukuran upload kecil (maks sisi 900px, kualitas 0.8)
+    const img = new Image();
+    img.onload = () => {
+      const maxSide = 900;
+      let { width, height } = img;
+      if (width > height && width > maxSide) { height = height * maxSide / width; width = maxSide; }
+      else if (height > maxSide) { width = width * maxSide / height; height = maxSide; }
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      fotoDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      snapshot.src = fotoDataUrl;
+      snapshot.style.display = 'block';
+      placeholder.style.display = 'none';
+      btnAmbil.textContent = '📸 Foto Lain';
+      btnRetake.style.display = 'inline-flex';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+btnRetake.addEventListener('click', () => {
+  fotoDataUrl = null;
+  fileFoto.value = '';
+  snapshot.style.display = 'none';
+  placeholder.style.display = 'block';
+  btnAmbil.textContent = '📸 Ambil Foto';
+  btnRetake.style.display = 'none';
+});
+
+// ============ AUTOCOMPLETE KTP ============
+const noKtp = document.getElementById('noKtp');
+const namaTamu = document.getElementById('namaTamu');
+const ktpSuggest = document.getElementById('ktpSuggest');
+let suggestTimer = null;
+
+const ktpCounter = document.getElementById('ktpCounter');
+
+function updateKtpCounter() {
+  const n = noKtp.value.length;
+  ktpCounter.textContent = `${n} / 16 digit`;
+  ktpCounter.classList.remove('ok', 'warn');
+  if (n === 16) ktpCounter.classList.add('ok');
+  else if (n > 0) ktpCounter.classList.add('warn');
+}
+
+noKtp.addEventListener('input', () => {
+  // hanya angka, maksimal 16
+  noKtp.value = noKtp.value.replace(/\D/g, '').slice(0, 16);
+  updateKtpCounter();
+  const q = noKtp.value.trim();
+  clearTimeout(suggestTimer);
+  if (q.length < 3) { ktpSuggest.classList.remove('show'); return; }
+  suggestTimer = setTimeout(async () => {
+    const res = await fetch('/api/saran-ktp?q=' + encodeURIComponent(q));
+    const data = await res.json();
+    if (!data.length) { ktpSuggest.classList.remove('show'); return; }
+    ktpSuggest.innerHTML = data.map(d =>
+      `<div class="suggest-item" data-ktp="${d.no_ktp}" data-nama="${d.nama_tamu}">
+        <div class="sk">${d.no_ktp}</div>
+        <div class="sn">${d.nama_tamu}</div>
+      </div>`).join('');
+    ktpSuggest.classList.add('show');
+  }, 250);
+});
+
+ktpSuggest.addEventListener('click', (e) => {
+  const item = e.target.closest('.suggest-item');
+  if (!item) return;
+  noKtp.value = item.dataset.ktp;
+  namaTamu.value = item.dataset.nama;
+  ktpSuggest.classList.remove('show');
+});
+
+document.addEventListener('click', (e) => {
+  if (!ktpSuggest.contains(e.target) && e.target !== noKtp) {
+    ktpSuggest.classList.remove('show');
+  }
+});
+
+// ============ SWITCH JENIS KUNJUNGAN ============
+const panelStaf = document.getElementById('panelStaf');
+const panelMaha = document.getElementById('panelMaha');
+const panelUmum = document.getElementById('panelUmum');
+function updateJenisPanel() {
+  const jenis = document.querySelector('input[name="jenis"]:checked').value;
+  panelStaf.style.display = jenis === 'staf' ? 'block' : 'none';
+  panelMaha.style.display = jenis === 'mahasantri' ? 'block' : 'none';
+  panelUmum.style.display = jenis === 'umum' ? 'block' : 'none';
+}
+document.querySelectorAll('input[name="jenis"]').forEach(r =>
+  r.addEventListener('change', updateJenisPanel));
+updateJenisPanel();
+
+// ============ DAFTARKAN ============
+document.getElementById('btnDaftar').addEventListener('click', async () => {
+  const jenis = document.querySelector('input[name="jenis"]:checked').value;
+  const jamMasukPilihan = `${tglAuto.dataset.iso} ${jamPilih.value}:${menitPilih.value}:00`;
+  const payload = {
+    no_ktp: noKtp.value.trim(),
+    nama_tamu: namaTamu.value.trim(),
+    jenis: jenis,
+    keperluan: document.getElementById('keperluan').value.trim(),
+    staf_id: document.getElementById('stafId').value || null,
+    nama_mahasantri: document.getElementById('namaMaha').value.trim(),
+    hubungan: document.getElementById('hubungan').value,
+    instansi: document.getElementById('instansi').value.trim(),
+    keterangan: document.getElementById('keterangan').value.trim(),
+    jam_masuk: jamMasukPilihan,
+    foto: fotoDataUrl
+  };
+
+  if (!payload.no_ktp) { toast('No KTP wajib diisi.', 'err'); noKtp.focus(); return; }
+  if (payload.no_ktp.length !== 16) { toast('No KTP harus tepat 16 digit.', 'err'); noKtp.focus(); return; }
+  if (!payload.nama_tamu) { toast('Nama tamu wajib diisi.', 'err'); namaTamu.focus(); return; }
+  if (jenis === 'staf' && !payload.staf_id) { toast('Pilih staf yang akan ditemui.', 'err'); return; }
+  if (jenis === 'mahasantri' && !payload.nama_mahasantri) { toast('Isi nama mahasantri yang dikunjungi.', 'err'); document.getElementById('namaMaha').focus(); return; }
+  if (jenis === 'umum' && !payload.instansi) { toast('Isi nama instansi/asal tamu.', 'err'); document.getElementById('instansi').focus(); return; }
+
+  const btn = document.getElementById('btnDaftar');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+
+  try {
+    const res = await fetch('/api/registrasi', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const out = await res.json();
+    if (out.ok) {
+      toast('✅ ' + out.pesan, 'ok');
+      if (window.refreshStatusTamu) refreshStatusTamu();
+      // Reset form
+      noKtp.value = ''; namaTamu.value = '';
+      updateKtpCounter();
+      document.getElementById('keperluan').value = '';
+      document.getElementById('keterangan').value = '';
+      document.getElementById('stafId').value = '';
+      document.getElementById('namaMaha').value = '';
+      document.getElementById('hubungan').value = '';
+      document.getElementById('instansi').value = '';
+      setJamSekarang(); // kembalikan jam ke waktu sekarang
+      // reset foto
+      fotoDataUrl = null;
+      fileFoto.value = '';
+      snapshot.style.display = 'none';
+      placeholder.style.display = 'block';
+      btnAmbil.textContent = '📸 Ambil Foto';
+      btnRetake.style.display = 'none';
+      noKtp.focus();
+    } else if (out.duplikat) {
+      // Tamu sudah di dalam — tampilkan peringatan + opsi ke halaman tamu aktif
+      toast(out.pesan, 'err');
+      if (confirm(out.pesan + '\n\nBuka halaman Tamu Aktif untuk checkout?')) {
+        window.location.href = '/tamu-aktif';
+      }
+    } else {
+      toast(out.pesan || 'Gagal menyimpan.', 'err');
+    }
+  } catch (e) {
+    toast('Kesalahan koneksi ke server.', 'err');
+  }
+  btn.disabled = false; btn.textContent = 'Daftarkan Tamu →';
+});
+</script>
+{% endblock %}
